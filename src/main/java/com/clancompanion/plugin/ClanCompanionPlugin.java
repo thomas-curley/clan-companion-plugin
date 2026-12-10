@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import com.google.inject.Provides;
 import java.awt.Color;
@@ -35,6 +35,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.widgets.Widget;
+import okhttp3.HttpUrl;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -51,7 +52,10 @@ import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Text;
 
 /**
- * Companion plugin for the Gn0me Home clan website (www.gn0mehome.com).
+ * Companion plugin for a clan website that serves the Clan Companion plugin
+ * API (/api/plugin/*). Nothing about any particular clan is compiled in: each
+ * member enters their clan website's address, and the clan's name and colour
+ * theme come from that website.
  *
  * Every few minutes it fetches a digest from the site (upcoming events,
  * announcements, competitions, this member's pending prizes and, for staff,
@@ -64,13 +68,13 @@ import net.runelite.client.util.Text;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "Gn0me Home",
-	description = "Companion for the Gn0me Home clan: event reminders and check-in, clan points, prizes and staff tools",
-	tags = {"clan", "gn0me", "gnome", "home", "events", "reminders", "points", "payouts"}
+	name = "Clan Companion",
+	description = "Connects to your clan's website: event reminders and check-in, clan points, prizes and staff tools",
+	tags = {"clan", "companion", "events", "reminders", "points", "payouts", "website"}
 )
-public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInListener, Gn0meHomePanel.AdminListener, Gn0meHomePanel.LinkListener
+public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.CheckInListener, ClanCompanionPanel.AdminListener, ClanCompanionPanel.LinkListener
 {
-	static final String CONFIG_GROUP = "gn0mehome";
+	static final String CONFIG_GROUP = "clancompanion";
 
 	/** Player data sync cadence. Summary stats only change slowly. */
 	private static final int SYNC_INTERVAL_MINUTES = 30;
@@ -81,7 +85,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	private static final int PET_FOLLOWER_WAIT_TICKS = 3;
 
 	@Inject
-	private Gn0meHomeConfig config;
+	private ClanCompanionConfig config;
 
 	@Inject
 	private ClanSiteApiClient apiClient;
@@ -116,7 +120,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	@Inject
 	private IngameEventGuideOverlay guideOverlay;
 
-	private Gn0meHomePanel panel;
+	private ClanCompanionPanel panel;
 	private NavigationButton navButton;
 	private ScheduledFuture<?> pollTask;
 	private ScheduledFuture<?> syncTask;
@@ -153,21 +157,21 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	private String brand()
 	{
 		RemindersResponse.Branding b = branding;
-		return b != null && b.clanName != null && !b.clanName.trim().isEmpty() ? b.clanName.trim() : "Gn0me Home";
+		return b != null && b.clanName != null && !b.clanName.trim().isEmpty() ? b.clanName.trim() : "Clan Companion";
 	}
 
 	@Provides
-	Gn0meHomeConfig provideConfig(ConfigManager configManager)
+	ClanCompanionConfig provideConfig(ConfigManager configManager)
 	{
-		return configManager.getConfig(Gn0meHomeConfig.class);
+		return configManager.getConfig(ClanCompanionConfig.class);
 	}
 
 	@Override
 	protected void startUp()
 	{
-		panel = new Gn0meHomePanel(config, this, this, this, this::poll);
+		panel = new ClanCompanionPanel(config, this, this, this, this::poll);
 		navButton = NavigationButton.builder()
-			.tooltip("Gn0me Home")
+			.tooltip("Clan Companion")
 			.icon(buildIcon())
 			.priority(6)
 			.panel(panel)
@@ -198,6 +202,11 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 		guideOverlay.setGuide(null);
 		activeGuide = null;
 		petFollowerTicks = -1;
+		resetClanState();
+	}
+
+	private synchronized void resetClanState()
+	{
 		branding = null;
 		notifiedEventIds.clear();
 		notifiedPrizeKeys.clear();
@@ -234,6 +243,18 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	{
 		if (!CONFIG_GROUP.equals(event.getGroup()))
 		{
+			return;
+		}
+		if ("siteUrl".equals(event.getKey()))
+		{
+			// A different website: anything shown came from the old one, and
+			// a link in progress belongs to it. The old token is never sent to
+			// the new site (ClanSiteApiClient only sends a token to the site
+			// that issued it), so the member simply links again.
+			cancelLink();
+			resetClanState();
+			SwingUtilities.invokeLater(panel::resetForRelink);
+			schedulePolling();
 			return;
 		}
 		SwingUtilities.invokeLater(panel::refreshFromConfig);
@@ -805,10 +826,16 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	public void onLinkClientRequested()
 	{
 		cancelLink();
+		HttpUrl site = apiClient.site();
+		if (site == null)
+		{
+			SwingUtilities.invokeLater(() -> panel.setLinkStatus("Enter your Clan website URL in this plugin's settings first (wrench icon)."));
+			return;
+		}
 		String clientSecret = UUID.randomUUID().toString() + UUID.randomUUID().toString();
-		SwingUtilities.invokeLater(() -> panel.setLinkStatus("Contacting Gn0me Home..."));
+		SwingUtilities.invokeLater(() -> panel.setLinkStatus("Contacting " + site.host() + "..."));
 
-		apiClient.startLink(clientSecret, r ->
+		apiClient.startLink(site, clientSecret, r ->
 		{
 			LinkStartResponse start = r.body;
 			if (!r.ok() || start.code == null || start.linkUrl == null)
@@ -830,7 +857,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 
 			synchronized (this)
 			{
-				linkTask = executor.scheduleWithFixedDelay(() -> pollLinkOnce(code, clientSecret), LINK_POLL_SECONDS, LINK_POLL_SECONDS, TimeUnit.SECONDS);
+				linkTask = executor.scheduleWithFixedDelay(() -> pollLinkOnce(site, code, clientSecret), LINK_POLL_SECONDS, LINK_POLL_SECONDS, TimeUnit.SECONDS);
 				linkTimeout = executor.schedule(() ->
 				{
 					cancelLink();
@@ -840,9 +867,9 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 		});
 	}
 
-	private void pollLinkOnce(String code, String clientSecret)
+	private void pollLinkOnce(HttpUrl site, String code, String clientSecret)
 	{
-		apiClient.pollLink(code, clientSecret, r ->
+		apiClient.pollLink(site, code, clientSecret, r ->
 		{
 			LinkPollResponse poll = r.body;
 			if (poll == null || poll.status == null)
@@ -860,7 +887,10 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 					cancelLink();
 					if (poll.token != null && !poll.token.isEmpty())
 					{
-						// onConfigChanged sees the new key and starts polling the digest.
+						// Record which site issued the token first: the token is only
+						// ever sent there. Setting the key then triggers onConfigChanged,
+						// which starts polling the digest.
+						configManager.setConfiguration(CONFIG_GROUP, "linkedSite", ClanSiteApiClient.origin(site));
 						configManager.setConfiguration(CONFIG_GROUP, "apiKey", poll.token);
 						SwingUtilities.invokeLater(() -> panel.setLinkStatus(null));
 						notifier.notify(brand() + ": this client is now linked to your account.");
@@ -970,7 +1000,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 			}
 			else
 			{
-				log.debug("Gn0me Home digest unavailable: {}", r.errorMessage());
+				log.debug("Clan site digest unavailable: {}", r.errorMessage());
 			}
 		});
 	}
@@ -987,6 +1017,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 			return;
 		}
 		configManager.setConfiguration(CONFIG_GROUP, "apiKey", "");
+		configManager.setConfiguration(CONFIG_GROUP, "linkedSite", "");
 		SwingUtilities.invokeLater(panel::resetForRelink);
 		notifier.notify(brand() + ": this client was unlinked on the site. Link it again from the panel.");
 	}
@@ -1067,22 +1098,22 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 	 * final Create -- so "step 5 of 12" means the same on the progress bar
 	 * as it does in the overlay.
 	 */
-	private Gn0meHomePanel.GuideStep guideStep(IngameEventGuide guide)
+	private ClanCompanionPanel.GuideStep guideStep(IngameEventGuide guide)
 	{
 		int total = 3 + IngameEventGuideField.values().length + 1;
 		switch (guide.phase)
 		{
 			case OPEN_PANEL:
-				return new Gn0meHomePanel.GuideStep(1, total, "Open Clan Events",
+				return new ClanCompanionPanel.GuideStep(1, total, "Open Clan Events",
 					"Open your Clan tab in-game, then Settings → Events.", null);
 			case EDIT_MODE:
-				return new Gn0meHomePanel.GuideStep(2, total, "Turn on Edit Mode",
+				return new ClanCompanionPanel.GuideStep(2, total, "Turn on Edit Mode",
 					"Click Edit Mode under the events list. Moves on by itself once it's on.", null);
 			case CLICK_CREATE:
-				return new Gn0meHomePanel.GuideStep(3, total, "Start a new event",
+				return new ClanCompanionPanel.GuideStep(3, total, "Start a new event",
 					"Click Create. The form opens and the guide walks each field.", null);
 			case FINAL_CREATE:
-				return new Gn0meHomePanel.GuideStep(total, total, "Create it",
+				return new ClanCompanionPanel.GuideStep(total, total, "Create it",
 					"Every field's set -- click Create in-game to finish. Detected automatically once it's created.", null);
 			case FIELDS:
 			default:
@@ -1102,7 +1133,7 @@ public class Gn0meHomePlugin extends Plugin implements Gn0meHomePanel.CheckInLis
 						? "Set " + field.label + " to"
 						: "Set " + field.label + " -- the site set no value.";
 				}
-				return new Gn0meHomePanel.GuideStep(4 + guide.fieldIndex, total, "Set " + field.label, instruction, hasTarget ? target : null);
+				return new ClanCompanionPanel.GuideStep(4 + guide.fieldIndex, total, "Set " + field.label, instruction, hasTarget ? target : null);
 		}
 	}
 }

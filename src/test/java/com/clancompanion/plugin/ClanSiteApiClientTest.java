@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import com.google.gson.Gson;
 import java.util.ArrayList;
@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Protocol;
@@ -37,32 +38,53 @@ public class ClanSiteApiClientTest
 	private final List<Request> requests = Collections.synchronizedList(new ArrayList<>());
 	private int nextStatus;
 	private String nextBody;
+	private String nextLocation;
 	private String apiKey;
+	private String siteUrl;
+	private String linkedSite;
 	private ClanSiteApiClient api;
 
 	@Before
 	public void setUp()
 	{
 		apiKey = TOKEN;
+		siteUrl = "https://clan.example.com/";
+		linkedSite = "https://clan.example.com";
 		OkHttpClient http = new OkHttpClient.Builder()
 			.addInterceptor(chain ->
 			{
 				requests.add(chain.request());
-				return new Response.Builder()
+				Response.Builder response = new Response.Builder()
 					.request(chain.request())
 					.protocol(Protocol.HTTP_1_1)
 					.code(nextStatus)
 					.message("test")
-					.body(ResponseBody.create(MediaType.parse("application/json"), nextBody))
-					.build();
+					.body(ResponseBody.create(MediaType.parse("application/json"), nextBody));
+				if (nextLocation != null)
+				{
+					response.header("Location", nextLocation);
+				}
+				return response.build();
 			})
 			.build();
-		Gn0meHomeConfig config = new Gn0meHomeConfig()
+		ClanCompanionConfig config = new ClanCompanionConfig()
 		{
 			@Override
 			public String apiKey()
 			{
 				return apiKey;
+			}
+
+			@Override
+			public String siteUrl()
+			{
+				return siteUrl;
+			}
+
+			@Override
+			public String linkedSite()
+			{
+				return linkedSite;
 			}
 		};
 		api = new ClanSiteApiClient(http, new Gson(), config);
@@ -99,35 +121,75 @@ public class ClanSiteApiClientTest
 		return buffer.readUtf8();
 	}
 
-	@Test
-	public void usesTheCanonicalWwwHost()
+	private HttpUrl site()
 	{
-		// gn0mehome.com 307-redirects to www; OkHttp would drop the token on
-		// that hop and won't follow a 307 for POST at all.
-		assertEquals("https://www.gn0mehome.com/plugin/link", ClanSiteApiClient.siteUrl("/plugin/link"));
+		return ClanSiteApiClient.parseSiteUrl(siteUrl);
+	}
+
+	@Test
+	public void parsesTheClanWebsiteUrl()
+	{
+		assertEquals("https://clan.example.com", ClanSiteApiClient.origin(ClanSiteApiClient.parseSiteUrl("clan.example.com")));
+		assertEquals("https://clan.example.com", ClanSiteApiClient.origin(ClanSiteApiClient.parseSiteUrl(" https://clan.example.com/events?x=1 ")));
+		assertEquals("https://clan.example.com:8443", ClanSiteApiClient.origin(ClanSiteApiClient.parseSiteUrl("https://clan.example.com:8443")));
+		assertEquals("http://localhost:3000", ClanSiteApiClient.origin(ClanSiteApiClient.parseSiteUrl("http://localhost:3000")));
+		assertNull("plain http only for localhost", ClanSiteApiClient.parseSiteUrl("http://clan.example.com"));
+		assertNull(ClanSiteApiClient.parseSiteUrl("   "));
+		assertNull(ClanSiteApiClient.parseSiteUrl(null));
+		assertNull(ClanSiteApiClient.parseSiteUrl("ftp://clan.example.com"));
+	}
+
+	@Test
+	public void tokenIsOnlySentToTheSiteThatIssuedIt() throws Exception
+	{
+		siteUrl = "https://other.example.com";
+		assertFalse(api.isLinked());
+		ClanSiteApiClient.Result<RemindersResponse> r = await(api::fetchReminders);
+		assertEquals(ClanSiteApiClient.NOT_CONFIGURED, r.status);
+		assertTrue("nothing may be sent", requests.isEmpty());
+	}
+
+	@Test
+	public void nothingIsSentWithoutASiteUrl() throws Exception
+	{
+		siteUrl = "";
+		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink(site(), "secret-secret-secret", cb));
+		assertEquals("set your Clan website URL in the plugin settings", r.errorMessage());
+		assertTrue(requests.isEmpty());
+	}
+
+	@Test
+	public void redirectsAreReportedNotFollowed() throws Exception
+	{
+		siteUrl = "https://example.com";
+		respond(307, "");
+		nextLocation = "https://www.example.com/api/plugin/link/start";
+		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink(site(), "secret-secret-secret", cb));
+		assertEquals(1, requests.size());
+		assertEquals("the site redirects to www.example.com -- set the Clan website URL to https://www.example.com in the plugin settings", r.errorMessage());
 	}
 
 	@Test
 	public void linkStartSendsClientSecretWithoutToken() throws Exception
 	{
-		respond(201, "{\"code\":\"ABCD2345\",\"expiresAt\":\"2026-12-10T17:00:00Z\",\"linkUrl\":\"https://www.gn0mehome.com/plugin/link?code=ABCD2345\"}");
-		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink("secret-secret-secret", cb));
+		respond(201, "{\"code\":\"ABCD2345\",\"expiresAt\":\"2026-12-10T17:00:00Z\",\"linkUrl\":\"https://clan.example.com/plugin/link?code=ABCD2345\"}");
+		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink(site(), "secret-secret-secret", cb));
 
 		Request req = lastRequest();
 		assertEquals("POST", req.method());
-		assertEquals("https://www.gn0mehome.com/api/plugin/link/start", req.url().toString());
+		assertEquals("https://clan.example.com/api/plugin/link/start", req.url().toString());
 		assertNull(req.header("Authorization"));
 		assertEquals("{\"clientSecret\":\"secret-secret-secret\"}", bodyOf(req));
 		assertTrue(r.ok());
 		assertEquals("ABCD2345", r.body.code);
-		assertEquals("https://www.gn0mehome.com/plugin/link?code=ABCD2345", r.body.linkUrl);
+		assertEquals("https://clan.example.com/plugin/link?code=ABCD2345", r.body.linkUrl);
 	}
 
 	@Test
 	public void linkStartRateLimitShowsSiteMessage() throws Exception
 	{
 		respond(429, "{\"error\":\"Too many linking attempts from this connection. Try again later.\"}");
-		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink("secret-secret-secret", cb));
+		ClanSiteApiClient.Result<LinkStartResponse> r = await(cb -> api.startLink(site(), "secret-secret-secret", cb));
 		assertFalse(r.ok());
 		assertEquals("Too many linking attempts from this connection. Try again later.", r.errorMessage());
 	}
@@ -136,7 +198,7 @@ public class ClanSiteApiClientTest
 	public void linkPollEncodesCodeAndSendsSecretHeader() throws Exception
 	{
 		respond(200, "{\"status\":\"approved\",\"token\":\"" + TOKEN + "\"}");
-		ClanSiteApiClient.Result<LinkPollResponse> r = await(cb -> api.pollLink("AB&CD", "the-secret", cb));
+		ClanSiteApiClient.Result<LinkPollResponse> r = await(cb -> api.pollLink(site(), "AB&CD", "the-secret", cb));
 
 		Request req = lastRequest();
 		assertEquals("GET", req.method());
@@ -152,7 +214,7 @@ public class ClanSiteApiClientTest
 	public void linkPollInvalidIs404WithStatus() throws Exception
 	{
 		respond(404, "{\"status\":\"invalid\"}");
-		ClanSiteApiClient.Result<LinkPollResponse> r = await(cb -> api.pollLink("ABCD2345", "s", cb));
+		ClanSiteApiClient.Result<LinkPollResponse> r = await(cb -> api.pollLink(site(), "ABCD2345", "s", cb));
 		assertEquals(404, r.status);
 		assertEquals("invalid", r.body.status);
 	}
@@ -166,7 +228,7 @@ public class ClanSiteApiClientTest
 			+ "\"hostRsn\":\"Host\",\"requiresCode\":true}],"
 			+ "\"myPendingPrizes\":[{\"prize\":\"5m\",\"competition\":\"SOTW\"}],"
 			+ "\"admin\":{\"unpaidPayoutsCount\":2,\"unpaidPayoutsTotal\":\"2 unpaid\",\"pendingGnomieReviews\":1,\"pendingTestimonials\":0},"
-			+ "\"branding\":{\"clanName\":\"Gn0me Home\",\"theme\":\"moss\",\"configured\":true,\"canConfigure\":false},"
+			+ "\"branding\":{\"clanName\":\"Example Clan\",\"theme\":\"moss\",\"configured\":true,\"canConfigure\":false},"
 			+ "\"announcements\":[{\"id\":\"a1\",\"title\":\"Hi\",\"snippet\":\"...\",\"pinned\":true,\"createdAt\":\"2026-12-01T00:00:00Z\"}],"
 			+ "\"competitions\":[{\"womId\":7,\"title\":\"SOTW\",\"metric\":\"fishing\",\"metrics\":[\"fishing\"],\"kind\":\"sotw\","
 			+ "\"endsAt\":\"2026-12-14T00:00:00Z\",\"participantCount\":12,"
@@ -176,7 +238,7 @@ public class ClanSiteApiClientTest
 
 		Request req = lastRequest();
 		assertEquals("GET", req.method());
-		assertEquals("https://www.gn0mehome.com/api/plugin/reminders", req.url().toString());
+		assertEquals("https://clan.example.com/api/plugin/reminders", req.url().toString());
 		assertEquals("Bearer " + TOKEN, req.header("Authorization"));
 
 		RemindersResponse d = r.body;
@@ -285,11 +347,11 @@ public class ClanSiteApiClientTest
 		assertEquals("/api/plugin/admin/ingame-events/e1/mark-added", lastRequest().url().encodedPath());
 		assertTrue(marked.body.marked);
 
-		respond(200, "{\"saved\":true,\"branding\":{\"clanName\":\"Gn0me Home\",\"theme\":\"tide\",\"configured\":true}}");
-		ClanSiteApiClient.Result<SaveSettingsResponse> saved = await(cb -> api.saveClanSettings("Gn0me Home", "tide", cb));
+		respond(200, "{\"saved\":true,\"branding\":{\"clanName\":\"Example Clan\",\"theme\":\"tide\",\"configured\":true}}");
+		ClanSiteApiClient.Result<SaveSettingsResponse> saved = await(cb -> api.saveClanSettings("Example Clan", "tide", cb));
 		assertEquals("/api/plugin/admin/settings", lastRequest().url().encodedPath());
 		String body = bodyOf(lastRequest());
-		assertTrue(body, body.contains("\"clanName\":\"Gn0me Home\"") && body.contains("\"theme\":\"tide\""));
+		assertTrue(body, body.contains("\"clanName\":\"Example Clan\"") && body.contains("\"theme\":\"tide\""));
 		assertTrue(saved.body.saved);
 
 		respond(403, "{\"error\":\"Forbidden\"}");
@@ -331,6 +393,9 @@ public class ClanSiteApiClientTest
 		apiKey = "  ";
 		assertFalse(api.isLinked());
 		apiKey = TOKEN;
+		linkedSite = "";
+		assertFalse("a key from an unknown site is never used", api.isLinked());
+		linkedSite = "https://clan.example.com";
 		assertTrue(api.isLinked());
 	}
 

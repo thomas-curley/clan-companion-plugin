@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** Mirrors POST /api/plugin/events/{id}/checkin's response body, success or error. */
 class CheckInResponse extends ClanSiteApiClient.ApiResponse

@@ -1,9 +1,9 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /**
  * Mutable state for an in-progress guided in-game event creation, one at a
  * time. Phase is advanced explicitly (never inferred backwards) -- either
- * automatically once Gn0meHomePlugin's GameTick handler confirms the next
+ * automatically once ClanCompanionPlugin's GameTick handler confirms the next
  * phase's precondition live, or manually via the panel's Next button when
  * there's no reliable way to auto-detect it (e.g. nothing distinguishes
  * "Edit Mode is now on" from the outside).
@@ -30,7 +30,7 @@ class IngameEventGuide
 	int fieldIndex;
 	/**
 	 * Snapshot of the Edit Mode / Create buttons' observable state, taken on
-	 * the first tick spent in EDIT_MODE -- Gn0meHomePlugin auto-advances once
+	 * the first tick spent in EDIT_MODE -- ClanCompanionPlugin auto-advances once
 	 * it changes, which is the one reliable way to notice Edit Mode was
 	 * toggled without knowing exactly how the game represents "enabled".
 	 * Reset whenever the phase changes so a stale snapshot never carries over.
@@ -86,7 +86,7 @@ class IngameEventGuide
 	 * Moves to the previous phase (or previous field, within FIELDS). Note:
 	 * regressing out of EDIT_MODE/CLICK_CREATE/FIELDS while the underlying
 	 * in-game panel the guide detected is still genuinely open will get
-	 * immediately fast-forwarded again by Gn0meHomePlugin's live-state sync on
+	 * immediately fast-forwarded again by ClanCompanionPlugin's live-state sync on
 	 * the next tick -- that's a live, honest reflection of what's actually
 	 * on screen, not a bug, but it does mean Back is really only "sticky"
 	 * within FIELDS (moving between two already-open form fields), which is

@@ -1,14 +1,14 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
 /** Launches a development RuneLite client with this plugin loaded: ./gradlew run */
-public class Gn0meHomePluginTest
+public class ClanCompanionPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(Gn0meHomePlugin.class);
+		ExternalPluginManager.loadBuiltin(ClanCompanionPlugin.class);
 		RuneLite.main(args);
 	}
 }

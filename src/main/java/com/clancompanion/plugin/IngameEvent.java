@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** One row from GET /api/plugin/admin/ingame-events -- an upcoming event pre-translated into OSRS's in-game panel values. */
 class IngameEvent

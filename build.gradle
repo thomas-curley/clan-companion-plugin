@@ -14,7 +14,7 @@ repositories {
 }
 
 def runeLiteVersion = 'latest.release'
-def pluginMainClass = 'com.gn0mehome.Gn0meHomePluginTest'
+def pluginMainClass = 'com.clancompanion.plugin.ClanCompanionPluginTest'
 
 dependencies {
 	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
@@ -27,7 +27,7 @@ dependencies {
 	testImplementation group: 'net.runelite', name:'jshell', version: runeLiteVersion
 }
 
-group = 'com.gn0mehome'
+group = 'com.clancompanion'
 version = '1.0.0'
 
 tasks.withType(JavaCompile).configureEach {

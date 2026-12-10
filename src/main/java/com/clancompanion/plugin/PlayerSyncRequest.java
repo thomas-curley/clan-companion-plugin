@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** Body for POST /api/plugin/sync. */
 class PlayerSyncRequest

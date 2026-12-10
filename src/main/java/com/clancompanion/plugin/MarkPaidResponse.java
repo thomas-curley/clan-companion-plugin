@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** Mirrors POST /api/plugin/admin/payouts/{id}/mark-paid's response body. */
 class MarkPaidResponse extends ClanSiteApiClient.ApiResponse

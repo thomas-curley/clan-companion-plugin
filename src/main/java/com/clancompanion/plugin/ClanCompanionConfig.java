@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
@@ -6,12 +6,24 @@ import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.Range;
 
 /**
- * Per-member settings. Everything clan-wide (clan name, colour theme) comes
- * from the Gn0me Home site instead, since RuneLite config is per-user.
+ * Per-member settings: which clan website to use, and this member's link to
+ * it. Everything clan-wide (clan name, colour theme) comes from the website
+ * instead, since RuneLite config is per-user.
  */
-@ConfigGroup("gn0mehome")
-public interface Gn0meHomeConfig extends Config
+@ConfigGroup("clancompanion")
+public interface ClanCompanionConfig extends Config
 {
+	@ConfigItem(
+		keyName = "siteUrl",
+		name = "Clan website URL",
+		description = "Your clan website's address, e.g. https://www.example.com. Your clan's staff can tell you what to enter. Changing it unlinks this client.",
+		position = 1
+	)
+	default String siteUrl()
+	{
+		return "";
+	}
+
 	@ConfigItem(
 		keyName = "apiKey",
 		name = "Linked client key",
@@ -24,11 +36,22 @@ public interface Gn0meHomeConfig extends Config
 		return "";
 	}
 
+	@ConfigItem(
+		keyName = "linkedSite",
+		name = "",
+		description = "The website that issued the linked client key. The key is only ever sent there.",
+		hidden = true
+	)
+	default String linkedSite()
+	{
+		return "";
+	}
+
 	@Range(min = 5, max = 60)
 	@ConfigItem(
 		keyName = "pollIntervalMinutes",
 		name = "Poll interval (minutes)",
-		description = "How often to check Gn0me Home for new events, announcements and prizes (5 minutes minimum)",
+		description = "How often to check your clan website for new events, announcements and prizes (5 minutes minimum)",
 		position = 3
 	)
 	default int pollIntervalMinutes()
@@ -133,7 +156,7 @@ public interface Gn0meHomeConfig extends Config
 	@ConfigItem(
 		keyName = "attachPayoutScreenshot",
 		name = "Staff: attach payout screenshot",
-		description = "When you mark a payout paid from the panel, capture the game screen and upload it to Gn0me Home as proof of payment"
+		description = "When you mark a payout paid from the panel, capture the game screen and upload it to your clan website as proof of payment"
 	)
 	default boolean attachPayoutScreenshot()
 	{

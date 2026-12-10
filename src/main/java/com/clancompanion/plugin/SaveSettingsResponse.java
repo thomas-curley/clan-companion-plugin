@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** Mirrors POST /api/plugin/admin/settings's response body. */
 class SaveSettingsResponse extends ClanSiteApiClient.ApiResponse

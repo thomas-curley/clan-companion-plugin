@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -44,6 +44,7 @@ import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.LinkBrowser;
+import okhttp3.HttpUrl;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
@@ -55,7 +56,7 @@ import net.runelite.client.ui.PluginPanel;
  *   [ Member | Admin ]            tier 1 -- Admin only renders with permission
  *   Home · Events · Standings     tier 2 -- one underline-tab row per tier
  *   ---- scrolling page ----
- *   [ Open gn0mehome.com ]        pinned footer
+ *   [ Open <your site> ]          pinned footer
  * </pre>
  *
  * Every tab is a {@link Page}: a title, a visibility rule, an optional
@@ -69,7 +70,7 @@ import net.runelite.client.ui.PluginPanel;
  * can't do.
  */
 @Slf4j
-public class Gn0meHomePanel extends PluginPanel
+public class ClanCompanionPanel extends PluginPanel
 {
 	// ---- palette: the clan's Theme (owner-chosen, served by the site) plus a few fixed greys ----
 	private Theme theme = Theme.MOSS;
@@ -109,7 +110,7 @@ public class Gn0meHomePanel extends PluginPanel
 	private static final DateTimeFormatter EVENT_TIME_FORMAT = DateTimeFormatter.ofPattern("EEE, MMM d · h:mm a");
 
 	/** The clan's name as served by the site. Neutral until the first poll. */
-	private String clanName = "Gn0me Home";
+	private String clanName = "Clan Companion";
 	private RemindersResponse.Branding branding;
 
 	/** Fired when the member clicks Check In / Remove Check-In on an expanded event card. */
@@ -216,7 +217,7 @@ public class Gn0meHomePanel extends PluginPanel
 	private final AdminListener adminListener;
 	private final LinkListener linkListener;
 	private final Runnable refreshListener;
-	private final Gn0meHomeConfig config;
+	private final ClanCompanionConfig config;
 
 	// ---- state that must survive a rebuild (every setter re-renders from scratch) ----
 	private RemindersResponse lastReminders;
@@ -232,7 +233,7 @@ public class Gn0meHomePanel extends PluginPanel
 	private IngameEvent guidedEvent;
 	private Theme settingsTheme;
 
-	public Gn0meHomePanel(Gn0meHomeConfig config, CheckInListener checkInListener, AdminListener adminListener, LinkListener linkListener, Runnable refreshListener)
+	public ClanCompanionPanel(ClanCompanionConfig config, CheckInListener checkInListener, AdminListener adminListener, LinkListener linkListener, Runnable refreshListener)
 	{
 		super(false);
 		this.config = config;
@@ -411,13 +412,17 @@ public class Gn0meHomePanel extends PluginPanel
 		page.removeAll();
 		footer.removeAll();
 
-		String apiKey = config.apiKey();
-		boolean missingKey = apiKey == null || apiKey.trim().isEmpty();
-		boolean linked = !missingKey && lastReminders != null;
+		boolean missingUrl = siteUrl().isEmpty();
+		boolean missingKey = !hasTokenForSite();
+		boolean linked = !missingUrl && !missingKey && lastReminders != null;
 
 		top.add(headerCard(linked));
 
-		if (missingKey)
+		if (missingUrl)
+		{
+			page.add(setupCard());
+		}
+		else if (missingKey)
 		{
 			page.add(linkCard());
 		}
@@ -690,6 +695,22 @@ public class Gn0meHomePanel extends PluginPanel
 	// Pre-link pages (no tabs)
 	// =====================================================================
 
+	private JPanel setupCard()
+	{
+		RoundedPanel card = baseCard();
+		card.add(boldLabel("Set up", cardTitle));
+		card.add(verticalGap(4));
+		card.add(wrappedMuted("Open this plugin's settings (wrench icon) and enter your clan website's address under Clan website URL. Your clan's staff can tell you what it is.", CARD_TEXT_WIDTH));
+		card.add(verticalGap(8));
+		// The config-change event normally redraws this on its own; the
+		// button is the belt to that suspenders, and an obvious next step.
+		JButton check = fullWidthButton("I've entered it -- check again");
+		check.setToolTipText("Re-read the plugin settings");
+		check.addActionListener(e -> render());
+		card.add(check);
+		return card;
+	}
+
 	private JPanel linkCard()
 	{
 		RoundedPanel card = baseCard();
@@ -718,7 +739,7 @@ public class Gn0meHomePanel extends PluginPanel
 		}
 		else
 		{
-			card.add(wrappedMuted("Link this client to your Gn0me Home account: sign in with Discord on the site and approve. That's it.", CARD_TEXT_WIDTH));
+			card.add(wrappedMuted("Link this client to your account on your clan website: sign in there and approve. That's it.", CARD_TEXT_WIDTH));
 			card.add(verticalGap(6));
 			JButton link = fullWidthButton("Link this client");
 			link.addActionListener(e -> linkListener.onLinkClientRequested());
@@ -1068,6 +1089,7 @@ public class Gn0meHomePanel extends PluginPanel
 			formRow(form, c, 0, "Clan name", nameField);
 
 			JLabel urlValue = smallLabel(siteUrl().replaceFirst("^https?://", ""), Color.WHITE);
+			urlValue.setToolTipText("Per-client: change it under this plugin's settings (wrench icon)");
 			formRow(form, c, 1, "Site URL", urlValue);
 
 			JLabel themeLabel = smallMutedLabel("Theme");
@@ -1095,7 +1117,7 @@ public class Gn0meHomePanel extends PluginPanel
 				String name = nameField.getText().trim();
 				if (name.isEmpty())
 				{
-					JOptionPane.showMessageDialog(Gn0meHomePanel.this, "Enter a clan name.", "Clan Settings", JOptionPane.WARNING_MESSAGE);
+					JOptionPane.showMessageDialog(ClanCompanionPanel.this, "Enter a clan name.", "Clan Settings", JOptionPane.WARNING_MESSAGE);
 					return;
 				}
 				Theme chosen = settingsTheme != null ? settingsTheme : Theme.MOSS;
@@ -1621,7 +1643,16 @@ public class Gn0meHomePanel extends PluginPanel
 
 	private String siteUrl()
 	{
-		return ClanSiteApiClient.siteUrl("");
+		HttpUrl site = ClanSiteApiClient.parseSiteUrl(config.siteUrl());
+		return site != null ? ClanSiteApiClient.origin(site) : "";
+	}
+
+	/** Same rule as ClanSiteApiClient.isLinked: a key, issued by the site currently configured. */
+	private boolean hasTokenForSite()
+	{
+		String apiKey = config.apiKey();
+		String site = siteUrl();
+		return apiKey != null && !apiKey.trim().isEmpty() && !site.isEmpty() && site.equals(config.linkedSite());
 	}
 
 	private void openSite()

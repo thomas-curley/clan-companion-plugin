@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** Mirrors POST /api/plugin/link/start's response body. */
 class LinkStartResponse extends ClanSiteApiClient.ApiResponse

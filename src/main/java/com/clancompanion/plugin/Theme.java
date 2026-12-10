@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import java.awt.Color;
 import net.runelite.client.ui.ColorScheme;

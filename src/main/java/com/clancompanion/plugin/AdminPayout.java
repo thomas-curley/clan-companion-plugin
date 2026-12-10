@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 /** One row from GET /api/plugin/admin/payouts. */
 class AdminPayout

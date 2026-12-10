@@ -1,11 +1,14 @@
-# Gn0me Home
+# Clan Companion
 
-The companion plugin for the **Gn0me Home** Old School RuneScape clan and its website,
-[gn0mehome.com](https://www.gn0mehome.com).
+Connects RuneLite to your Old School RuneScape clan's website. It works with any clan
+website that serves the Clan Companion plugin API (the `/api/plugin/*` routes), for example
+[Gn0me Home](https://www.gn0mehome.com). Nothing about any particular clan is built in: you
+enter your clan website's address, and the clan's name and colour theme come from the
+website.
 
 ## What it does
 
-A **Gn0me Home** panel in RuneLite's sidebar shows:
+A **Clan Companion** panel in RuneLite's sidebar shows:
 
 - **Upcoming events** for the next week, with one-click **check-in** (including events that
   need a code word) and an undo if you checked in by mistake.
@@ -23,31 +26,43 @@ boss kill-count milestones (every 50 kills), clue scroll completions and pets.
 You can turn off each kind of tray notification in the plugin's settings. Turning a
 notification off never costs you points.
 
-## Linking your account
+## Setting it up
 
-You need a Gn0me Home site account (sign in with Discord). For points and check-ins, your
-RSN must also be verified on the site.
+You need an account on your clan's website. For points and check-ins, the site may also
+require your RSN to be verified there.
 
-1. Enable the plugin and open the **Gn0me Home** panel in the sidebar.
-2. Click **Link this client**. Your browser opens the site's approval page. If it doesn't,
-   the panel shows the address to visit.
-3. Sign in if asked, check that the code on the page matches the one in the panel, and
+1. Enable the plugin and open its settings (wrench icon).
+2. Enter your clan website's address under **Clan website URL**, for example
+   `https://www.gn0mehome.com`. Your clan's staff can tell you what to enter. Use the exact
+   address the site ends up on: if it redirects (say from `example.com` to
+   `www.example.com`), the panel tells you the address to use instead.
+3. Open the **Clan Companion** panel in the sidebar and click **Link this client**. Your
+   browser opens the site's approval page. If it doesn't, the panel shows the address to
+   visit.
+4. Sign in if asked, check that the code on the page matches the one in the panel, and
    click **Approve**.
-4. The panel connects by itself within a few seconds.
+5. The panel connects by itself within a few seconds. From then on it shows your clan's
+   own name and colours.
+
+**Clan owners:** the first person with permission to manage plugin settings on the site sees
+a **Set up your clan** card in the panel, to pick the clan name and colour theme every
+member's plugin uses.
 
 There's no key to copy. The plugin stores its link in RuneLite's settings as a secret
-value. To unlink, revoke the client from your account page on the site, or clear
-**Linked client key** in the plugin settings.
+value, and only ever sends it to the website that issued it: changing the Clan website URL
+unlinks the client. To unlink, revoke the client from your account page on the site, or
+clear **Linked client key** in the plugin settings.
 
 ## What data it sends, and why
 
-The plugin only talks to `www.gn0mehome.com`. It sends data about **your own logged-in
-account only**. It never reads or sends other players' chat, names, gear or locations.
+The plugin only talks to the clan website you enter under **Clan website URL**; nothing is
+sent anywhere until you enter one and link your account. It sends data about **your own
+logged-in account only**. It never reads or sends other players' chat, names, gear or locations.
 
 | When | What is sent | Why |
 | --- | --- | --- |
 | Every 5 minutes (adjustable, 5–60) | Your link token | To fetch your events, announcements, standings, points and prizes |
-| When you level up | Skill name and new level | Clan points and the clan's Discord feed |
+| When you level up | Skill name and new level | Clan points (and, if the site does this, a post in the clan's Discord) |
 | When you finish a quest | Quest name | Clan points |
 | Every 50 kills of a boss | Boss name and kill count | Clan points |
 | When you finish a clue scroll | Clue tier | Clan points |
@@ -57,8 +72,8 @@ account only**. It never reads or sends other players' chat, names, gear or loca
 | Staff only, when you click Mark Paid | Which payout, plus a screenshot of your game screen if "Staff: attach payout screenshot" is on | Proof of payment |
 | Staff only, guided event creation | Which event was created in-game | So the site knows it's done |
 
-Like any website, gn0mehome.com sees your IP address when the plugin connects. Nothing is
-sent until you link the plugin to your account.
+Like any website, your clan's website sees your IP address when the plugin connects. What
+the website does with this data is up to whoever runs it.
 
 ## Building and running locally
 

@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import net.runelite.api.gameval.InterfaceID;
 

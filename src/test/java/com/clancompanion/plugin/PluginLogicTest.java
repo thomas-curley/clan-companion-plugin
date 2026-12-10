@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -13,14 +13,14 @@ public class PluginLogicTest
 	@Test
 	public void accountTypesMapToValuesTheSiteAccepts()
 	{
-		assertEquals("normal", Gn0meHomePlugin.siteAccountType(0));
-		assertEquals("ironman", Gn0meHomePlugin.siteAccountType(1));
-		assertEquals("ultimate_ironman", Gn0meHomePlugin.siteAccountType(2));
-		assertEquals("hardcore_ironman", Gn0meHomePlugin.siteAccountType(3));
-		assertEquals("group_ironman", Gn0meHomePlugin.siteAccountType(4));
-		assertEquals("group_ironman", Gn0meHomePlugin.siteAccountType(5));
-		assertEquals("group_ironman", Gn0meHomePlugin.siteAccountType(6));
-		assertNull(Gn0meHomePlugin.siteAccountType(99));
+		assertEquals("normal", ClanCompanionPlugin.siteAccountType(0));
+		assertEquals("ironman", ClanCompanionPlugin.siteAccountType(1));
+		assertEquals("ultimate_ironman", ClanCompanionPlugin.siteAccountType(2));
+		assertEquals("hardcore_ironman", ClanCompanionPlugin.siteAccountType(3));
+		assertEquals("group_ironman", ClanCompanionPlugin.siteAccountType(4));
+		assertEquals("group_ironman", ClanCompanionPlugin.siteAccountType(5));
+		assertEquals("group_ironman", ClanCompanionPlugin.siteAccountType(6));
+		assertNull(ClanCompanionPlugin.siteAccountType(99));
 	}
 
 	@Test

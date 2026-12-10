@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ import net.runelite.api.Skill;
 
 /**
  * Owns all local detection state for real-time event reporting, so
- * Gn0meHomePlugin's @Subscribe handlers stay thin. Nothing here is a static
+ * ClanCompanionPlugin's @Subscribe handlers stay thin. Nothing here is a static
  * reference table -- quest/skill lists come from RuneLite's own Quest/Skill
  * enums, not a hand-maintained copy.
  */

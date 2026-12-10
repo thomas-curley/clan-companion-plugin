@@ -1,4 +1,4 @@
-package com.gn0mehome;
+package com.clancompanion.plugin;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -23,7 +23,7 @@ import net.runelite.client.ui.overlay.OverlayUtil;
  * the game view -- a box around the current field (and, for dropdown
  * fields, the matching option once its popup is open), plus a label naming
  * the target value. Read-only: this only draws, it never clicks or types
- * anything -- Gn0meHomePlugin's GameTick handler is what notices a field's
+ * anything -- ClanCompanionPlugin's GameTick handler is what notices a field's
  * text now matches and advances the guide.
  */
 class IngameEventGuideOverlay extends Overlay
