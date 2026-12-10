@@ -1,7 +1,6 @@
 package com.clancompanion.plugin;
 
 import com.google.inject.Provides;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -172,7 +171,7 @@ public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.Ch
 		panel = new ClanCompanionPanel(config, this, this, this, this::poll);
 		navButton = NavigationButton.builder()
 			.tooltip("Clan Companion")
-			.icon(buildIcon())
+			.icon(ImageUtil.loadImageResource(ClanCompanionPlugin.class, "panel_icon.png"))
 			.priority(6)
 			.panel(panel)
 			.build();
@@ -213,17 +212,6 @@ public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.Ch
 		notifiedAnnouncementIds.clear();
 		announcementsSeeded = false;
 		lastAdminSignature = null;
-	}
-
-	// A small drawn icon, so the plugin ships without needing artwork.
-	private static BufferedImage buildIcon()
-	{
-		BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = icon.createGraphics();
-		g.setColor(new Color(90, 156, 90));
-		g.fillOval(1, 1, 14, 14);
-		g.dispose();
-		return icon;
 	}
 
 	private void schedulePolling()

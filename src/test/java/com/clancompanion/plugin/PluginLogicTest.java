@@ -69,6 +69,14 @@ public class PluginLogicTest
 		assertEquals(Theme.MOSS, Theme.fromKey(null));
 	}
 
+	@Test
+	public void sidebarIconIsBundled()
+	{
+		java.awt.image.BufferedImage icon = net.runelite.client.util.ImageUtil.loadImageResource(ClanCompanionPlugin.class, "panel_icon.png");
+		assertEquals(16, icon.getWidth());
+		assertEquals(16, icon.getHeight());
+	}
+
 	private static PluginEventTracker loggedIn() throws InterruptedException
 	{
 		PluginEventTracker tracker = new PluginEventTracker();
