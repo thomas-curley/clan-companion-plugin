@@ -10,7 +10,7 @@ import net.runelite.client.config.Range;
  * it. Everything clan-wide (clan name, colour theme) comes from the website
  * instead, since RuneLite config is per-user.
  */
-@ConfigGroup("clancompanion")
+@ConfigGroup(ClanCompanionPlugin.CONFIG_GROUP)
 public interface ClanCompanionConfig extends Config
 {
 	@ConfigItem(

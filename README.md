@@ -1,14 +1,14 @@
-# Clan Companion
+# Clan Web Companion
 
 Connects RuneLite to your Old School RuneScape clan's website. It works with any clan
-website that serves the Clan Companion plugin API (the `/api/plugin/*` routes), for example
+website that serves the Clan Web Companion plugin API (the `/api/plugin/*` routes), for example
 [Gn0me Home](https://www.gn0mehome.com). Nothing about any particular clan is built in: you
 enter your clan website's address, and the clan's name and colour theme come from the
 website.
 
 ## What it does
 
-A **Clan Companion** panel in RuneLite's sidebar shows:
+A **Clan Web Companion** panel in RuneLite's sidebar shows:
 
 - **Upcoming events** for the next week, with one-click **check-in** (including events that
   need a code word) and an undo if you checked in by mistake.
@@ -36,7 +36,7 @@ require your RSN to be verified there.
    `https://www.gn0mehome.com`. Your clan's staff can tell you what to enter. Use the exact
    address the site ends up on: if it redirects (say from `example.com` to
    `www.example.com`), the panel tells you the address to use instead.
-3. Open the **Clan Companion** panel in the sidebar and click **Link this client**. Your
+3. Open the **Clan Web Companion** panel in the sidebar and click **Link this client**. Your
    browser opens the site's approval page. If it doesn't, the panel shows the address to
    visit.
 4. Sign in if asked, check that the code on the page matches the one in the panel, and

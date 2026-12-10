@@ -51,7 +51,7 @@ import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Text;
 
 /**
- * Companion plugin for a clan website that serves the Clan Companion plugin
+ * Companion plugin for a clan website that serves the Clan Web Companion plugin
  * API (/api/plugin/*). Nothing about any particular clan is compiled in: each
  * member enters their clan website's address, and the clan's name and colour
  * theme come from that website.
@@ -67,13 +67,13 @@ import net.runelite.client.util.Text;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "Clan Companion",
+	name = "Clan Web Companion",
 	description = "Connects to your clan's website: event reminders and check-in, clan points, prizes and staff tools",
 	tags = {"clan", "companion", "events", "reminders", "points", "payouts", "website"}
 )
 public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.CheckInListener, ClanCompanionPanel.AdminListener, ClanCompanionPanel.LinkListener
 {
-	static final String CONFIG_GROUP = "clancompanion";
+	static final String CONFIG_GROUP = "clanwebcompanion";
 
 	/** Player data sync cadence. Summary stats only change slowly. */
 	private static final int SYNC_INTERVAL_MINUTES = 30;
@@ -156,7 +156,7 @@ public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.Ch
 	private String brand()
 	{
 		RemindersResponse.Branding b = branding;
-		return b != null && b.clanName != null && !b.clanName.trim().isEmpty() ? b.clanName.trim() : "Clan Companion";
+		return b != null && b.clanName != null && !b.clanName.trim().isEmpty() ? b.clanName.trim() : "Clan Web Companion";
 	}
 
 	@Provides
@@ -170,7 +170,7 @@ public class ClanCompanionPlugin extends Plugin implements ClanCompanionPanel.Ch
 	{
 		panel = new ClanCompanionPanel(config, this, this, this, this::poll);
 		navButton = NavigationButton.builder()
-			.tooltip("Clan Companion")
+			.tooltip("Clan Web Companion")
 			.icon(ImageUtil.loadImageResource(ClanCompanionPlugin.class, "panel_icon.png"))
 			.priority(6)
 			.panel(panel)

@@ -110,7 +110,7 @@ public class ClanCompanionPanel extends PluginPanel
 	private static final DateTimeFormatter EVENT_TIME_FORMAT = DateTimeFormatter.ofPattern("EEE, MMM d · h:mm a");
 
 	/** The clan's name as served by the site. Neutral until the first poll. */
-	private String clanName = "Clan Companion";
+	private String clanName = "Clan Web Companion";
 	private RemindersResponse.Branding branding;
 
 	/** Fired when the member clicks Check In / Remove Check-In on an expanded event card. */
